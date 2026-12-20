@@ -1,0 +1,224 @@
+'use strict';
+const $=id=>document.getElementById(id);
+const iconPaths={menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',x:'<path d="m6 6 12 12M18 6 6 18"/>',left:'<path d="m14 6-6 6 6 6"/>',right:'<path d="m10 6 6 6-6 6"/>',chart:'<path d="M4 3v17h16M8 16v-4m5 4V8m5 8V5"/>',pulse:'<path d="M3 12h4l3-6 4 12 3-6h4"/>',wallet:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3.5 7 17 4v2m4 5h-5a1.5 1.5 0 0 0 0 3h5"/>',brief:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V4h8v3M4 12h16m-8 0v2"/>',home:'<path d="m3 10 9-7 9 7M5 9v11h14V9M10 20v-6h4v6"/>',building:'<path d="M5 21V4h12v17M3 21h18M8 8h1m4 0h1m-6 4h1m4 0h1m-6 4h1m4 0h1"/>',tax:'<path d="M8 21h8M12 4v17M4 8h16M6 8l-3 7h6L6 8Zm12 0-3 7h6l-3-7Z"/>',bolt:'<path d="m13 2-8 12h6l-1 8 9-12h-6l1-8z"/>',drop:'<path d="M12 3c3 4 6 7 6 11a6 6 0 1 1-12 0c0-4 3-7 6-11Z"/>',wifi:'<path d="M3 8a15 15 0 0 1 18 0M6 12a10 10 0 0 1 12 0m-9 4a5 5 0 0 1 6 0m-3 3h.01"/>',car:'<path d="m5 10 2-5h10l2 5M5 10h14l2 2v5H3v-5l2-2Zm1 7v3m12-3v3M6 14h2m8 0h2"/>',basket:'<path d="M3 10h18l-2 9H5l-2-9Zm4 0 3-6m7 6-3-6m-3 9v3m3-3v3"/>',gas:'<path d="M13 2c2 5 6 8 6 13a7 7 0 0 1-14 0c0-3 2-5 4-7 0 3 1 4 2 4 2-4 2-6 2-10Z"/>',heart:'<path d="M12 20 4 12a4.8 4.8 0 0 1 8-5.2A4.8 4.8 0 0 1 20 12Z"/>',study:'<path d="m2 9 10-5 10 5-10 5-10-5Zm4 2v5c4 3 8 3 12 0v-5m4-2v7"/>',shield:'<path d="m12 3 7 3v6c0 4-3 6-7 9-4-3-7-5-7-9V6l7-3Zm-3 9 2 2 4-4"/>',dots:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',shirt:'<path d="m8 4-5 3 2 5 3-1v9h8v-9l3 1 2-5-5-3c-1 3-7 3-8 0Z"/>',gift:'<rect x="4" y="9" width="16" height="4" rx="1"/><path d="M6 13v7h12v-7m-6 7V9m0 0C5 9 6 4 9 4c2 0 3 5 3 5Zm0 0c7 0 6-5 3-5-2 0-3 5-3 5Z"/>',coffee:'<path d="M4 9h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V9Zm12 1h2a2 2 0 0 1 0 4h-2M8 5l1-2m3 2 1-2"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a18 18 0 0 1 0 18m0-18a18 18 0 0 0 0 18"/>',plus:'<path d="M12 5v14M5 12h14"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="m10 3-1 3-3 1-3 3 2 2-2 2 3 3 3 1 1 3h4l1-3 3-1 3-3-2-2 2-2-3-3-3-1-1-3z"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-11 4h4"/>',lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/>',tool:'<path d="M14 7l4 4m-4-4 3-3 3 3-3 3M5 20l11-11M4 18l2 2"/>'};
+function icon(name){return `<svg viewBox="0 0 24 24" aria-hidden="true">${iconPaths[name]||iconPaths.dots}</svg>`;}
+const expenseGroups=[
+ {name:'דיור וחשבונות',rows:[['rent','שכירות / משכנתא','home'],['hoa','ועד בית','building'],['arnona','ארנונה','tax'],['electric','חשמל','bolt'],['water','מים','drop'],['comms','תקשורת: אינטרנט, סלולר וטלוויזיה','wifi']]},
+ {name:'שוטף ומשפחה',rows:[['vehicle','רכב','car'],['groceries','מזון וסופר','basket'],['gas','גז','gas'],['transit','תחבורה ציבורית','car'],['children','ילדים וחינוך','study'],['health','בריאות ותרופות','heart']]},
+ {name:'התחייבויות ופנאי',rows:[['insurance','ביטוחים','shield'],['loans','החזרי הלוואות','wallet'],['clothes','ביגוד וטיפוח','shirt'],['dining','מסעדות ופנאי','coffee'],['subscriptions','מנויים','globe'],['gifts','מתנות ואירועים','gift']]},
+ {name:'בית ושונות',rows:[['maintenance','תחזוקת הבית','tool'],['vacations','חופשות ונסיעות','globe'],['pets','חיות מחמד','heart'],['misc','שונות','dots']]}
+];
+const baseExpenses=expenseGroups.flatMap(g=>g.rows.map(r=>({id:r[0],label:r[1],icon:r[2],type:'out'})));
+const expenseById=new Map(baseExpenses.map(r=>[r.id,r]));
+const incomes=[{id:'work1',label:'הכנסה עיקרית',icon:'brief',type:'in'}, {id:'work2',label:'הכנסה נוספת',icon:'wallet',type:'in'}, {id:'benefits',label:'קצבאות ותמיכות',icon:'heart',type:'in'}, {id:'otherincome',label:'הכנסות אחרות',icon:'plus',type:'in'}];
+const storageKey='household-budget/v1';
+const MAX=999999999; // agorot per entry
+const fmtMoney=new Intl.NumberFormat('he-IL',{minimumFractionDigits:0,maximumFractionDigits:2});
+const fmtRate=new Intl.NumberFormat('he-IL',{maximumFractionDigits:1});
+const fmtMonth=new Intl.DateTimeFormat('he-IL',{month:'long',year:'numeric',timeZone:'UTC'});
+const range=(v,min,max)=>Math.min(max,Math.max(min,v));
+const validMonth=m=>typeof m==='string'&&/^20\d\d-(0[1-9]|1[0-2])$/.test(m);
+const cents=n=>Number.isInteger(n)&&n>0&&n<=MAX;
+const asMoney=n=> (n<0?'−':'')+'₪'+fmtMoney.format(Math.abs(n)/100);
+const percent=n=>fmtRate.format(n)+'%';
+const monthDate=m=>new Date(m+'-01T12:00:00Z');
+const monthName=m=>fmtMonth.format(monthDate(m));
+const yearMonth=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+const today=yearMonth(new Date());
+const defaults=()=>({version:1,mode:'general',target:20,custom:[],months:{},last:today});
+let storageError=false;
+function load(){
+ try{
+  const value=localStorage.getItem(storageKey); if(!value) return defaults();
+  const raw=JSON.parse(value); if(raw.version!==1)throw Error('version');
+  const s=defaults(); s.mode=['general','solo','pair'].includes(raw.mode)?raw.mode:s.mode;
+  if(Number.isInteger(raw.target)&&raw.target>=1&&raw.target<=100)s.target=raw.target;
+  if(validMonth(raw.last))s.last=raw.last;
+  if(Array.isArray(raw.custom)){
+   const keys=new Set();
+   s.custom=raw.custom.filter(x=>x&&typeof x.id==='string'&&/^c[a-z0-9-]{1,55}$/.test(x.id)&&!keys.has(x.id)&&keys.add(x.id)&&typeof x.label==='string'&&x.label.trim()&&['in','out'].includes(x.type)).slice(0,120).map(x=>({id:x.id,label:x.label.trim().slice(0,42),type:x.type,icon:x.type==='in'?'wallet':'dots'}));
+  }
+  const existing=new Set(baseExpenses.concat(incomes,s.custom).map(r=>r.id));
+  for(const [k,v] of Object.entries(raw.months||{})) if(validMonth(k)&&v&&typeof v==='object'){
+   const safe=Object.fromEntries(Object.entries(v).filter(([id,a])=>existing.has(id)&&cents(a)));if(Object.keys(safe).length)s.months[k]=safe;
+  }
+  return s;
+ }catch{storageError=true;return defaults();}
+}
+let state=load(), month=state.last, pageIndex=0, dialogReturn=null, activeView='', toastTimer, reportSelection=null;
+function persist(){
+ try {localStorage.setItem(storageKey,JSON.stringify(state));storageError=false;}
+ catch {storageError=true;}
+ showNotice();return !storageError;
+}
+function showNotice(){ $('notice').hidden=!storageError; $('notice').textContent=storageError?'הדפדפן לא הצליח לשמור. הנתונים עלולים להיעלם בסגירה.':''; }
+function toast(s){clearTimeout(toastTimer);$('toast').textContent=s;toastTimer=setTimeout(()=>$('toast').textContent='',2000);}
+function addEl(parent,tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;parent.append(el);return el;}
+function makeButton(parent,name,cls,run){const b=addEl(parent,'button',name,cls);b.type='button';b.addEventListener('click',run);return b;}
+function categories(){const inc=incomes.map(r=>({...r}));if(state.mode==='pair'){inc[0].label='הכנסה אישית 1';inc[1].label='הכנסה אישית 2';}return inc.concat(baseExpenses,state.custom);}
+function stats(key){const items=state.months[key]||{};const rows=categories();let income=0,expense=0,incCount=0,outCount=0;for(const row of rows){const a=items[row.id]||0;if(a&&row.type==='in'){income+=a;incCount++;}else if(a){expense+=a;outCount++;}}
+ const balance=income-expense;const rate=income?(balance/income)*100:null;const score=income&&outCount?range(Math.round(rate/state.target*100),0,100):null;
+ return {income,expense,balance,rate,score,incCount,outCount,any:!!(incCount||outCount),target:Math.round(income*state.target/100)};
+}
+function groups(){
+ const a=expenseGroups.map(g=>({label:g.name,rows:g.rows.map(r=>expenseById.get(r[0]))}));
+ const custom=state.custom.filter(x=>x.type==='out');for(let i=0;i<custom.length;i+=6)a.push({label:'קטגוריות שהוספתי',rows:custom.slice(i,i+6)});
+ return a;
+}
+function tile(r){const b=document.createElement('button');b.type='button';b.className='tile'+(r.type==='in'?' in':'');b.dataset.category=r.id;const stamp=addEl(b,'span',undefined,'tile-ic');stamp.innerHTML=icon(r.icon);const txt=addEl(b,'span',undefined,'tile-text');const name=addEl(txt,'span',r.label,'tile-title');if(r.id==='comms')name.textContent='תקשורת';name.title=r.label;const amount=state.months[month]?.[r.id];const value=addEl(txt,'span',amount?asMoney(amount):'הזנת סכום','tile-value'+(amount?' money has':''));if(amount)value.dir='ltr';const arrow=addEl(b,'span',undefined,'tile-arrow');arrow.innerHTML=icon('left');b.addEventListener('click',()=>edit(r.id));return b;}
+function render(){
+ $('mode-label').textContent={general:'יחידים וזוגות',solo:'משק בית יחיד',pair:'משק בית זוגי'}[state.mode];$('month-label').textContent=monthName(month)+' ▾';
+ $('prev-month').disabled=month==='2000-01';$('next-month').disabled=month==='2099-12';
+ $('incomes').replaceChildren(...categories().slice(0,2).map(tile));
+ const g=groups();pageIndex=range(pageIndex,0,g.length-1);const curr=g[pageIndex];
+ $('expenses').replaceChildren(...curr.rows.map(tile));
+ if(curr.rows.length<6)makeButton($('expenses'),'+ הוצאה חדשה','ghost-tile',()=>customEditor('out'));
+ $('page-label').textContent=`${curr.label} · ${pageIndex+1}/${g.length}`;
+ $('dots').replaceChildren(...g.slice(Math.max(0,Math.min(pageIndex-3,g.length-7)),Math.max(7,pageIndex+4)).map(group=>{const el=document.createElement('i');if(group===curr)el.className='on';return el;}));
+ $('prev-page').disabled=pageIndex===0;$('next-page').disabled=pageIndex===g.length-1;
+ const s=stats(month);$('balance').textContent=s.any?asMoney(s.balance):'—';$('balance').title=s.any?asMoney(s.balance):'';$('balance').classList.toggle('negative',s.balance<0);
+ $('score').textContent=s.score===null?'—':s.score;$('score-ring').style.setProperty('--score',`${s.score||0}%`);
+ const goal=$('goal');goal.replaceChildren();addEl(goal,'b',`יעד חיסכון והשקעה: ${state.target}%`);
+ if(!s.income||!s.outCount)goal.append(' · מזינים הכנסות והוצאות כדי לבדוק את היעד');
+ else if(s.balance>=s.target)goal.append(' · יתרה שמכסה את היעד');
+ else if(s.balance<0)goal.append(' · החודש בגירעון; כדאי לבדוק הוצאות');
+ else goal.append(` · חסרים ${asMoney(s.target-s.balance)} ליעד`);
+ showNotice();
+}
+function selectMonth(key){if(!validMonth(key))return;month=key;pageIndex=0;state.last=month;persist();render();}
+function shiftMonth(n){const d=monthDate(month);d.setUTCMonth(d.getUTCMonth()+n);selectMonth(d.toISOString().slice(0,7));$('month-label').focus();}
+function pageChange(n){pageIndex+=n;render();}
+function show(title,view,paint,keepFocus=false){
+ if($('overlay').hidden)dialogReturn=document.activeElement;
+ activeView=view;$('sheet-title').textContent=title;$('content').replaceChildren();$('overlay').hidden=false;$('app').inert=true;
+ paint($('content'));$('sheet').scrollTop=0;
+ if(!keepFocus)$('close').focus({preventScroll:true});
+ updateViewport();
+}
+function closeDialog(){
+ $('overlay').hidden=true;$('app').inert=false;activeView='';
+ const returnTo=dialogReturn;dialogReturn=null;
+ if(returnTo?.isConnected)returnTo.focus({preventScroll:true});
+ else $('month-label').focus({preventScroll:true});
+}
+function labeled(form,label,id,inputOptions={}){
+ const node=addEl(form,'label',label);node.htmlFor=id;const f=addEl(form,'input');f.id=id;Object.assign(f,inputOptions);return f;
+}
+function setError(el,msg,field){el.textContent=msg;field?.setAttribute('aria-invalid','true');field?.focus();}
+function parseAmount(value){const raw=value.trim().replace(',', '.'); if(!raw)return 0;if(!/^\d{1,7}(\.\d{1,2})?$/.test(raw))return null;const [a,b='']=raw.split('.');const valueCents=Number(a)*100+Number(b.padEnd(2,'0'));return valueCents<=MAX?valueCents:null;}
+function assign(id,amount){if(amount){state.months[month]??={};state.months[month][id]=amount;}else if(state.months[month]){delete state.months[month][id];if(!Object.keys(state.months[month]).length)delete state.months[month];}}
+function edit(id){const r=categories().find(x=>x.id===id);if(!r)return;
+ show(r.label,'edit',root=>{
+  addEl(root,'p',monthName(month)+' · '+(r.type==='in'?'הכנסה חודשית':'הוצאה חודשית'));
+  const form=addEl(root,'form');const existing=state.months[month]?.[id];
+  const amount=labeled(form,'סכום חודשי בשקלים','amount',{inputMode:'decimal',dir:'ltr',value:existing?String(existing/100):'',placeholder:'0',autocomplete:'off',maxLength:11});
+  addEl(form,'p','אפשר להזין סכום כולל לקטגוריה. לחשבונות שמכסים כמה חודשים, אפשר לחלק בין החודשים בהזנה ידנית.','small');
+  const err=addEl(form,'p',undefined,'err');err.setAttribute('role','alert');
+  const row=addEl(form,'div',undefined,'actions');const submit=addEl(row,'button','שמירה','primary');submit.type='submit';
+  if(existing)makeButton(row,'ניקוי הסכום','secondary',()=>{assign(id,0);const ok=persist();closeDialog();render();toast(ok?'הסכום נוקה מהחודש':'לא ניתן לשמור בדפדפן');});
+  if(state.custom.some(custom=>custom.id===r.id))makeButton(row,'עריכת קטגוריה','secondary',()=>customEditor(r.type,r));
+  form.addEventListener('submit',e=>{e.preventDefault();const n=parseAmount(amount.value);if(n===null){setError(err,'יש להזין סכום חיובי, עד שתי ספרות אחרי הנקודה וללא מפרידי אלפים.',amount);return;}
+   assign(id,n);const ok=persist();closeDialog();render();toast(ok?'הסכום נשמר':'לא ניתן לשמור בדפדפן');});
+ });
+}
+function customEditor(type,existing){
+ const isIn=type==='in';
+ show(existing?'עריכת קטגוריה':(isIn?'הכנסה חדשה':'הוצאה חדשה'),'custom',root=>{
+  addEl(root,'p',existing?'שם הקטגוריה חל על כל החודשים. שינוי הסכום חל רק על '+monthName(month)+'.':'הקטגוריה תופיע בכל החודשים. הסכום, אם הוזן, יישמר רק ב'+monthName(month)+'.');
+  const form=addEl(root,'form');form.noValidate=true;const name=labeled(form,'שם הקטגוריה','category-name',{maxLength:42,value:existing?.label||'',placeholder:isIn?'למשל: עבודה צדדית':'למשל: שיעורי שחייה',autocomplete:'off'});
+  const old=existing?state.months[month]?.[existing.id]:0;
+  const amount=labeled(form,'סכום חודשי בשקלים (לא חובה)','custom-amount',{inputMode:'decimal',dir:'ltr',value:old?String(old/100):'',placeholder:'0',autocomplete:'off',maxLength:11});
+  const err=addEl(form,'p',undefined,'err');err.setAttribute('role','alert');
+  const row=addEl(form,'div',undefined,'actions');addEl(row,'button','שמירת קטגוריה','primary').type='submit';
+  if(existing)makeButton(row,'מחיקת קטגוריה','danger',()=>removeCategory(existing));
+  form.addEventListener('submit',e=>{e.preventDefault();const label=name.value.trim();const n=parseAmount(amount.value);
+   if(!label||label.length>42){setError(err,'יש להזין שם לקטגוריה, עד 42 תווים.',name);return;}
+   if(categories().some(r=>r.type===type&&r.id!==existing?.id&&r.label.toLowerCase()===label.toLowerCase())){setError(err,'כבר קיימת קטגוריה בשם הזה.',name);return;}
+   if(n===null){setError(err,'יש להזין סכום חיובי, עד שתי ספרות אחרי הנקודה וללא מפרידי אלפים.',amount);return;}
+   if(!existing&&state.custom.length>=120){setError(err,'יש מקום לעד 120 קטגוריות אישיות. אפשר להסיר קטגוריה שאינה בשימוש.',name);return;}
+   const id=existing?.id||'c'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2));
+   if(existing)state.custom.find(r=>r.id===id).label=label;else state.custom.push({id,label,type,icon:isIn?'wallet':'dots'});
+   assign(id,n);const ok=persist();closeDialog();if(!isIn)pageIndex=groups().findIndex(g=>g.rows.some(r=>r.id===id));render();toast(ok?'הקטגוריה נשמרה':'לא ניתן לשמור בדפדפן');
+  });
+ });
+}
+function removeCategory(r){show('מחיקת קטגוריה','confirm',root=>{addEl(root,'p',`מחיקת "${r.label}" תסיר את הקטגוריה ואת הסכומים שלה מכל החודשים.`,'confirm-note');const row=addEl(root,'div',undefined,'actions');makeButton(row,'ביטול','secondary',()=>customEditor(r.type,r));makeButton(row,'מחיקה מכל החודשים','danger',()=>{state.custom=state.custom.filter(x=>x.id!==r.id);for(const key of Object.keys(state.months)){delete state.months[key][r.id];if(!Object.keys(state.months[key]).length)delete state.months[key];}reportSelection=null;const ok=persist();closeDialog();render();toast(ok?'הקטגוריה נמחקה':'לא ניתן לשמור בדפדפן');});});}
+function listIncomes(){show('כל ההכנסות','incomes',root=>{addEl(root,'p',monthName(month)+' · סכומים חודשיים נטו');const grid=addEl(root,'div',undefined,'grid');grid.append(...categories().filter(r=>r.type==='in').map(tile));const row=addEl(root,'div',undefined,'actions');makeButton(row,'+ הכנסה חדשה','primary',()=>customEditor('in'));});}
+function settings(){show('הגדרות','settings',root=>{
+ const form=addEl(root,'form');form.noValidate=true;
+ const group=addEl(form,'fieldset');addEl(group,'legend','סוג משק הבית');const seg=addEl(group,'div',undefined,'seg');
+ for(const [key,name] of [['general','כללי'],['solo','יחיד/ה'],['pair','זוג']]){const label=addEl(seg,'label',name);const radio=addEl(label,'input');Object.assign(radio,{type:'radio',name:'mode',value:key,checked:state.mode===key});}
+ const target=labeled(form,'יעד חיסכון והשקעה (% מההכנסה נטו)','target',{inputMode:'numeric',dir:'ltr',value:String(state.target),maxLength:3});
+ addEl(form,'p','20% הוא יעד התחלתי, לא הוראה. היעד שנבחר משמש לחישוב הציון בכל החודשים.','small');
+ const err=addEl(form,'p',undefined,'err');err.setAttribute('role','alert');const row=addEl(form,'div',undefined,'actions');addEl(row,'button','שמירת הגדרות','primary').type='submit';
+ form.addEventListener('submit',e=>{e.preventDefault();const n=Number(target.value);if(!/^\d{1,3}$/.test(target.value.trim())||n<1||n>100){setError(err,'יש לבחור יעד של 1% עד 100%.',target);return;}state.target=n;state.mode=form.elements.mode.value;const ok=persist();closeDialog();render();toast(ok?'ההגדרות נשמרו':'לא ניתן לשמור בדפדפן');});
+ });}
+function monthPicker(){show('בחירת חודש ושנה','months',root=>{
+ const form=addEl(root,'form');const f=labeled(form,'חודש למעקב','jump-month',{type:'month',value:month,min:'2000-01',max:'2099-12',className:'date-input',required:true});
+ const row=addEl(form,'div',undefined,'actions');addEl(row,'button','פתיחת חודש','primary').type='submit';makeButton(row,'החודש הנוכחי','secondary',()=>{closeDialog();selectMonth(today);});
+ const err=addEl(form,'p',undefined,'err');err.setAttribute('role','alert');form.addEventListener('submit',e=>{e.preventDefault();if(!validMonth(f.value)){setError(err,'יש לבחור חודש ושנה בין 2000 ל־2099.',f);return;}const m=f.value;closeDialog();selectMonth(m);});
+ const previous=Object.keys(state.months).sort().reverse();if(previous.length){addEl(root,'h3','חודשים עם נתונים','report-title');const list=addEl(root,'div',undefined,'history-list');for(const m of previous){const b=makeButton(list,monthName(m),'menu-row history-item',()=>{closeDialog();selectMonth(m);});addEl(b,'span',asMoney(stats(m).balance),'money');}}
+ });}
+function privacy(){show('פרטיות ושמירה','privacy',root=>{
+ addEl(root,'p','הסכומים והקטגוריות שהוזנו נשמרים בדפדפן הזה בלבד. אין חשבון, אין העלאת נתונים ואין סנכרון עם מכשיר של בן או בת הזוג.');
+ addEl(root,'p','כל מי שיש לו גישה לדפדפן הזה יכול לפתוח את האפליקציה ולראות את הנתונים. גלישה פרטית, מחיקת נתוני אתר או מעבר לדפדפן אחר עלולים לגרום לכך שהנתונים לא יהיו זמינים.');
+ });}
+function menu(){show('תפריט','menu',root=>{for(const [name,i,fn] of [['חודשים עם נתונים','calendar',monthPicker],['דוח חודשי מצטבר','chart',report],['הגדרות','settings',settings],['פרטיות ושמירה','lock',privacy]]){const b=makeButton(root,name,'menu-row',fn);const stamp=document.createElement('span');stamp.innerHTML=icon(i);b.prepend(stamp);}});}
+function statRow(parent,key,value,cls){const d=addEl(parent,'div');addEl(d,'dt',key);addEl(d,'dd',value,cls);}
+function detail(){show('פירוט וחישוב הציון','detail',root=>{
+ const s=stats(month);addEl(root,'p',monthName(month)+' · כל הסכומים בשקלים');
+ const dl=addEl(root,'dl',undefined,'details');statRow(dl,'הכנסות נטו',asMoney(s.income),'money');statRow(dl,'הוצאות',asMoney(s.expense),'money');statRow(dl,'יתרה',asMoney(s.balance),'money');statRow(dl,'יעד להפרשה',s.income?asMoney(s.target):'—','money');statRow(dl,'אחוז מההכנסה שנותר',s.rate===null?'—':percent(s.rate),'money');statRow(dl,'ציון התנהלות',s.score===null?'—':`${s.score} / 100`,'money');
+ addEl(root,'p',`הציון מודד התקדמות אל היעד בלבד: מחלקים את שיעור היתרה ביעד (${state.target}%), מכפילים ב־100, מעגלים למספר שלם ומגבילים לטווח 0–100. נדרשות לפחות הכנסה אחת והוצאה אחת. זה אינו דירוג של הבריאות הפיננסית.`);
+ addEl(root,'p','יתרה חיובית היא כסף פוטנציאלי שאפשר להקצות לחיסכון או להשקעה. היא אינה מעידה שבוצעה הפרשה. כדאי לבדוק שהוזנו כל ההוצאות וההכנסות לפני שמסתמכים על התוצאה.','small');
+ const data=state.months[month]||{};
+ for(const [type,label] of [['in','פירוט הכנסות'],['out','פירוט הוצאות']]){const rows=categories().filter(r=>r.type===type&&data[r.id]);if(!rows.length)continue;const d=addEl(root,'details',undefined,'breakdown');addEl(d,'summary',label);for(const r of rows){const line=addEl(d,'div',undefined,'item-summary');addEl(line,'span',r.label);addEl(line,'span',asMoney(data[r.id]),'money');}}
+ });}
+function report(){show('דוח חודשי מצטבר','report',root=>{
+ const available=Object.keys(state.months).sort();
+ addEl(root,'p','מסמנים את החודשים שרוצים לכלול, גם אם הם לא רצופים. החישובים מבוססים רק על הסכומים שהוזנו.');
+ if(!available.length){addEl(root,'p','אין עדיין חודשים עם נתונים. אחרי הזנת הכנסה או הוצאה אפשר לחזור לדוח.','report-empty');return;}
+ if(!reportSelection)reportSelection=new Set(available);
+ reportSelection=new Set([...reportSelection].filter(m=>available.includes(m)));
+ const controls=addEl(root,'details',undefined,'report-controls');controls.open=true;const ctrlLabel=addEl(controls,'summary');
+ const buttons=addEl(controls,'div',undefined,'tab-buttons');const checkList=addEl(controls,'div',undefined,'months-box');const checks=[];
+ const out=addEl(root,'div');
+ function update(){ctrlLabel.textContent=`בחירת חודשים · ${reportSelection.size} מתוך ${available.length}`;drawReport(out,available.filter(m=>reportSelection.has(m)));}
+ makeButton(buttons,'בחירת הכול','secondary',()=>{for(const [m,box] of checks){reportSelection.add(m);box.checked=true;}update();});
+ makeButton(buttons,'ניקוי בחירה','secondary',()=>{reportSelection.clear();for(const [,box] of checks)box.checked=false;update();});
+ for(const m of [...available].reverse()){
+  const l=addEl(checkList,'label',undefined,'month-check');const box=addEl(l,'input');box.type='checkbox';box.checked=reportSelection.has(m);box.addEventListener('change',()=>{if(box.checked)reportSelection.add(m);else reportSelection.delete(m);update();});addEl(l,'span',monthName(m));checks.push([m,box]);
+ }
+ update();
+ });}
+function drawReport(out,selected){
+ out.replaceChildren();if(!selected.length){addEl(out,'p','יש לבחור לפחות חודש אחד כדי להציג גרף ותובנות.','report-empty');return;}
+ const months=selected.map(key=>({key,...stats(key)}));const income=months.reduce((a,m)=>a+m.income,0), expense=months.reduce((a,m)=>a+m.expense,0), balance=income-expense;
+ addEl(out,'h3',months.length===1?'סיכום לחודש שנבחר':`סיכום ל־${months.length} חודשים שנבחרו`,'report-title');
+ const dl=addEl(out,'dl',undefined,'details');statRow(dl,'סך הכנסות',asMoney(income),'money');statRow(dl,'סך הוצאות',asMoney(expense),'money');statRow(dl,'יתרה מצטברת',asMoney(balance),'money');statRow(dl,'ממוצע הוצאות לחודש',asMoney(Math.round(expense/months.length)),'money');
+ addEl(out,'h3','הכנסות והוצאות לאורך זמן','report-title');const key=addEl(out,'div',undefined,'chart-key');for(const [n,c] of [['הכנסות',''],['הוצאות',' out']]){const item=addEl(key,'span');addEl(item,'i',undefined,'key'+c);item.append(n);}
+ const chart=addEl(out,'div',undefined,'chart');const max=Math.max(1,...months.flatMap(m=>[m.income,m.expense]));
+ for(const m of months){const row=addEl(chart,'div',undefined,'chart-row');addEl(row,'div',monthName(m.key),'chart-month');for(const [val,c,n] of [[m.income,'','הכנסות'],[m.expense,' out','הוצאות']]){const bar=addEl(row,'div',undefined,'barline');bar.setAttribute('role','img');bar.setAttribute('aria-label',n+': '+asMoney(val));const trough=addEl(bar,'span',undefined,'bar-trough');trough.setAttribute('aria-hidden','true');const b=addEl(trough,'span',undefined,'barfill'+c);b.style.width=`${val/max*100}%`;addEl(bar,'span',asMoney(val),'money');}}
+ addEl(out,'h3','מה אפשר ללמוד','report-title');const notes=addEl(out,'ul',undefined,'insights');
+ const incomplete=months.filter(m=>!m.income||!m.outCount).length;
+ if(incomplete)addEl(notes,'li',`ב־${incomplete} מהחודשים שנבחרו חסרה הכנסה או הוצאה. הגרף מציג את מה שהוזן, ולא בהכרח את התקציב המלא.`);
+ if(income>0){const a=balance/income*100;const target=Math.round(income*state.target/100);if(!incomplete){if(balance>=target)addEl(notes,'li',`היתרה המצטברת היא ${percent(a)} מההכנסה. היא מכסה את יעד ההפרשה של ${state.target}%, לפני הוצאות שלא הוזנו.`);else if(balance>=0)addEl(notes,'li',`נותרו ${percent(a)} מההכנסה. כדי להגיע ליעד של ${state.target}% לפי הנתונים שהוזנו, נדרשת יתרה גדולה ב־${asMoney(target-balance)}.`);else addEl(notes,'li',`ההוצאות גבוהות מההכנסות ב־${asMoney(-balance)}. כדאי להתחיל בבדיקת הקטגוריה הגדולה ביותר ובסקירת חיובים שחוזרים.`);}}
+ const ranked=categories().filter(r=>r.type==='out').map(r=>({label:r.label,value:months.reduce((a,m)=>a+(state.months[m.key]?.[r.id]||0),0)})).sort((a,b)=>b.value-a.value);
+ if(ranked[0]?.value>0){const top=ranked[0];addEl(notes,'li',`סעיף ההוצאה הגדול ביותר שהוזן: ${top.label}, ${asMoney(top.value)} (${percent(top.value/expense*100)} מההוצאות).`);}
+ if(months.length>1&&!incomplete){const first=months[0],last=months[months.length-1],delta=last.expense-first.expense;addEl(notes,'li',delta===0?`ההוצאות בחודש הראשון ובאחרון שנבחרו זהות: ${asMoney(last.expense)}.`:`ההוצאות ב${monthName(last.key)} היו ${delta>0?'גבוהות':'נמוכות'} ב־${asMoney(Math.abs(delta))} לעומת ${monthName(first.key)}.`);}
+ if(!notes.children.length)addEl(notes,'li','כדאי להשלים הכנסות והוצאות כדי לראות התקדמות ליעד.');
+ addEl(out,'p','הדוח נוצר במכשיר ולא נשלח לשום שירות.','small');
+}
+const buttonMap={'menu':'menu','report-open':'chart','prev-month':'right','next-month':'left','prev-page':'right','next-page':'left','close':'x','pulse':'pulse'};
+for(const [id,which] of Object.entries(buttonMap))$(id).innerHTML=icon(which);
+for(const [id,fn] of Object.entries({menu,'report-open':report,'prev-month':()=>shiftMonth(-1),'next-month':()=>shiftMonth(1),'month-label':monthPicker,'prev-page':()=>pageChange(-1),'next-page':()=>pageChange(1),close:closeDialog,'more-income':listIncomes,'add-expense':()=>customEditor('out'),details:detail}))$(id).addEventListener('click',fn);
+function updateViewport(){const v=window.visualViewport;const o=$('overlay');if(!v||o.hidden)return;const adjust=window.innerHeight-v.height>60;o.classList.toggle('adjusted',adjust);if(adjust){o.style.setProperty('--vv-height',`${Math.round(v.height)}px`);o.style.setProperty('--vv-top',`${Math.round(v.offsetTop)}px`);}}
+window.visualViewport?.addEventListener('resize',updateViewport);window.visualViewport?.addEventListener('scroll',updateViewport);
+$('overlay').addEventListener('click',e=>{if(e.target===$('overlay'))closeDialog();});
+document.addEventListener('keydown',e=>{
+ if(!activeView)return;if(e.key==='Escape'){e.preventDefault();closeDialog();return;}
+ if(e.key!=='Tab')return;
+ const focusables=[...$('sheet').querySelectorAll('button:not([disabled]),input:not([disabled]),summary')].filter(x=>x.getClientRects().length);
+ if(e.shiftKey&&document.activeElement===focusables[0]){e.preventDefault();focusables.at(-1)?.focus();}
+ else if(!e.shiftKey&&document.activeElement===focusables.at(-1)){e.preventDefault();focusables[0]?.focus();}
+});
+render();
