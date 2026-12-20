@@ -14,8 +14,8 @@
 <link rel="icon" href="apple-touch-icon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>מאזן הבית | תקציב חודשי</title>
-<link rel="stylesheet" href="budget.css?v=2">
-<script src="app.js?v=2" defer></script>
+<link rel="stylesheet" href="budget.css?v=3">
+<script src="app.js?v=3" defer></script>
 </head>
 <body>
 <div class="app" id="app">
@@ -47,7 +47,14 @@
     <div class="sum-top"><h2 id="sum-title">סיכום החודש</h2><button type="button" class="sum-detail" id="details">איך הציון מחושב?</button></div>
     <div class="sum-numbers" aria-live="polite">
      <div class="balance-block"><span class="sum-label">יתרה אחרי הוצאות</span><b class="balance money" id="balance">—</b></div>
-     <div class="score-badge"><div class="score-ring" id="score-ring"><span id="score">—</span></div><div class="score-note">ציון ליעד<br><span dir="ltr">0–100</span></div></div>
+     <div class="score-badge">
+      <div class="score-note">ציון ליעד <span dir="ltr">(0–100)</span><strong id="score-band">אין עדיין ציון</strong></div>
+      <span class="score-number" id="score" dir="ltr" aria-hidden="true">—</span>
+     </div>
+    </div>
+    <div class="score-scale" id="score-scale" data-scored="false" dir="ltr" role="meter" aria-label="התקדמות ליעד החיסכון" aria-valuemin="0" aria-valuemax="100" aria-hidden="true">
+     <div class="score-track" aria-hidden="true"><span class="score-marker"></span></div>
+     <div class="score-ticks" aria-hidden="true"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span></div>
     </div>
     <div class="goal" id="goal"></div>
    </div>

@@ -18,6 +18,27 @@ const fmtMoney=new Intl.NumberFormat('he-IL',{minimumFractionDigits:0,maximumFra
 const fmtRate=new Intl.NumberFormat('he-IL',{maximumFractionDigits:1});
 const fmtMonth=new Intl.DateTimeFormat('he-IL',{month:'long',year:'numeric',timeZone:'UTC'});
 const range=(v,min,max)=>Math.min(max,Math.max(min,v));
+// Upper/lower bounds deliberately do not overlap for integer scores.
+const scoreBands=[
+ {min:0,max:19,label:'רחוק מהיעד',text:'פחות מחמישית מהסכום שהוגדר כיעד.',color:'#ff8d92'},
+ {min:20,max:39,label:'התחלה',text:'מחמישית ועד פחות משתי חמישיות מהיעד.',color:'#ffad73'},
+ {min:40,max:59,label:'באמצע הדרך',text:'משתי חמישיות ועד פחות משלוש חמישיות מהיעד.',color:'#ffda78'},
+ {min:60,max:79,label:'התקדמות טובה',text:'משלוש חמישיות ועד פחות מארבע חמישיות מהיעד.',color:'#e0e786'},
+ {min:80,max:100,label:'קרוב ליעד',text:'מארבע חמישיות ומעלה. 100 אומר שהיתרה מכסה את היעד במלואו.',color:'#a5e593'}
+];
+const scorePalette=[...scoreBands.map(b=>[b.min,b.color]),[100,'#6ee4aa']];
+function scoreBand(score){return scoreBands.find(b=>score>=b.min&&score<=b.max);}
+function scoreLabel(s){return s.score===null?'אין עדיין ציון':s.balance<0?'גירעון':s.balance===0?'אין יתרה':s.score===100?'היעד כוסה':scoreBand(s.score).label;}
+function scoreColor(score){
+ const i=scorePalette.findIndex(([point])=>point>score);
+ if(i<0)return scorePalette.at(-1)[1];
+ const [start,low]=scorePalette[i-1], [end,high]=scorePalette[i];const t=(score-start)/(end-start);
+ const color=[1,3,5].map(j=>{
+  const a=parseInt(low.slice(j,j+2),16),b=parseInt(high.slice(j,j+2),16);
+  return (a+(b-a)*t).toFixed(2);
+ });
+ return `rgb(${color.join(', ')})`;
+}
 const validMonth=m=>typeof m==='string'&&/^20\d\d-(0[1-9]|1[0-2])$/.test(m);
 const cents=n=>Number.isInteger(n)&&n>0&&n<=MAX;
 const asMoney=n=> (n<0?'−':'')+'₪'+fmtMoney.format(Math.abs(n)/100);
@@ -58,8 +79,13 @@ function addEl(parent,tag,text,cls){const el=document.createElement(tag);if(text
 function makeButton(parent,name,cls,run){const b=addEl(parent,'button',name,cls);b.type='button';b.addEventListener('click',run);return b;}
 function categories(){const inc=incomes.map(r=>({...r}));if(state.mode==='pair'){inc[0].label='הכנסה אישית 1';inc[1].label='הכנסה אישית 2';}return inc.concat(baseExpenses,state.custom);}
 function stats(key){const items=state.months[key]||{};const rows=categories();let income=0,expense=0,incCount=0,outCount=0;for(const row of rows){const a=items[row.id]||0;if(a&&row.type==='in'){income+=a;incCount++;}else if(a){expense+=a;outCount++;}}
- const balance=income-expense;const rate=income?(balance/income)*100:null;const score=income&&outCount?range(Math.round(rate/state.target*100),0,100):null;
- return {income,expense,balance,rate,score,incCount,outCount,any:!!(incCount||outCount),target:Math.round(income*state.target/100)};
+ const balance=income-expense,rate=income?(balance/income)*100:null;
+ // In agorot, compare integers before division; an almost-covered target never rounds up to 100.
+ const goalNumerator=income*state.target,scaledBalance=balance*100;
+ const score=!income||!outCount?null:balance<=0?0:scaledBalance>=goalNumerator?100:
+  Math.min(99,Math.floor((scaledBalance*200+goalNumerator)/(2*goalNumerator)));
+ return {income,expense,balance,rate,score,incCount,outCount,any:!!(incCount||outCount),
+  target:Math.ceil(goalNumerator/100),gap:Math.max(0,Math.ceil((goalNumerator-scaledBalance)/100))};
 }
 function iconNode(parent,name,cls='ic'){const el=addEl(parent,'span',undefined,cls);el.innerHTML=icon(name);el.setAttribute('aria-hidden','true');return el;}
 function contextMonth(root){const el=addEl(root,'p',undefined,'context-month');iconNode(el,'calendar');el.append(monthName(month));return el;}
@@ -71,12 +97,19 @@ function render(){
  for(const [type,value] of [['income',s.income],['expense',s.expense]]){const label=asMoney(value);$(`${type}-total`).textContent=label;$(`open-${type}`).classList.toggle('long-number',label.length>10);}
  const balanceText=s.any?asMoney(s.balance):'—';
  $('balance').textContent=balanceText;$('balance').classList.toggle('negative',s.balance<0);$('balance').classList.toggle('long-number',balanceText.length>9);
- $('score').textContent=s.score===null?'—':s.score;$('score-ring').style.setProperty('--score',`${s.score||0}%`);
+ const scored=s.score!==null,level=scoreLabel(s),meter=$('score-scale');
+ $('score').textContent=scored?s.score:'—';$('score-band').textContent=level;
+ $('score').style.setProperty('--score-color',scored?scoreColor(s.score):'#d3e5dd');
+ meter.style.setProperty('--progress',`${s.score??0}%`);
+ meter.style.setProperty('--score-color',scored?scoreColor(s.score):'#d3e5dd');
+ meter.dataset.scored=String(scored);meter.setAttribute('aria-hidden',String(!scored));
+ if(scored){meter.setAttribute('aria-valuenow',String(s.score));meter.setAttribute('aria-valuetext',`${s.score} מתוך 100, ${level}`);}
+ else {meter.removeAttribute('aria-valuenow');meter.removeAttribute('aria-valuetext');}
  const goal=$('goal');goal.replaceChildren();addEl(goal,'b',`יעד חיסכון והשקעה: ${state.target}%`);
- if(!s.income||!s.outCount)addEl(goal,'span','מזינים הכנסות והוצאות כדי לראות התקדמות.');
- else if(s.balance>=s.target)addEl(goal,'span','היתרה שהוזנה יכולה לכסות את היעד.');
+ if(!s.income||!s.outCount)addEl(goal,'span','מזינים הכנסה והוצאה כדי לקבל ציון.');
  else if(s.balance<0)addEl(goal,'span','ההוצאות שהוזנו גבוהות מההכנסות.');
- else {const msg=addEl(goal,'span');msg.append('חסרים ');addEl(msg,'span',asMoney(s.target-s.balance),'money');msg.append(' ליעד.');}
+ else if(s.gap===0)addEl(goal,'span','היתרה שהוזנה מכסה את היעד.');
+ else {const msg=addEl(goal,'span');msg.append('חסרים ');addEl(msg,'span',asMoney(s.gap),'money');msg.append(' ליעד.');}
  showNotice();
 }
 function selectMonth(key){if(!validMonth(key))return;month=key;state.last=month;persist();render();}
@@ -242,9 +275,26 @@ function menu(){show('תפריט','menu',root=>{for(const [name,i,fn] of [['חו
 function statRow(parent,key,value,cls){const d=addEl(parent,'div');addEl(d,'dt',key);addEl(d,'dd',value,cls);}
 function detail(){show('פירוט וחישוב הציון','detail',root=>{
  const s=stats(month);addEl(root,'p',monthName(month)+' · כל הסכומים בשקלים');
- const dl=addEl(root,'dl',undefined,'details');statRow(dl,'הכנסות נטו',asMoney(s.income),'money');statRow(dl,'הוצאות',asMoney(s.expense),'money');statRow(dl,'יתרה',asMoney(s.balance),'money');statRow(dl,'יעד להפרשה',s.income?asMoney(s.target):'—','money');statRow(dl,'אחוז מההכנסה שנותר',s.rate===null?'—':percent(s.rate),'money');statRow(dl,'ציון התנהלות',s.score===null?'—':`${s.score} / 100`,'money');
- addEl(root,'p',`הציון מודד התקדמות אל היעד בלבד: מחלקים את שיעור היתרה ביעד (${state.target}%), מכפילים ב־100, מעגלים למספר שלם ומגבילים לטווח 0–100. נדרשות לפחות הכנסה אחת והוצאה אחת. זה אינו דירוג של הבריאות הפיננסית.`);
- addEl(root,'p','יתרה חיובית היא כסף פוטנציאלי שאפשר להקצות לחיסכון או להשקעה. היא אינה מעידה שבוצעה הפרשה. כדאי לבדוק שהוזנו כל ההוצאות וההכנסות לפני שמסתמכים על התוצאה.','small');
+ const dl=addEl(root,'dl',undefined,'details');statRow(dl,'הכנסות נטו',asMoney(s.income),'money');statRow(dl,'הוצאות',asMoney(s.expense),'money');statRow(dl,'יתרה',asMoney(s.balance),'money');statRow(dl,'סכום היעד',s.income?asMoney(s.target):'—','money');statRow(dl,'אחוז מההכנסה שנותר',s.rate===null?'—':percent(s.rate),'money');
+ if(s.score===null)statRow(dl,'ציון ליעד','אין עדיין ציון');
+ else statRow(dl,'ציון ליעד',`${s.score} / 100`,'money');
+ addEl(root,'h3','מה אומר הציון?','report-title');
+ if(s.score===null)addEl(root,'p','כדי לקבל ציון, מזינים לפחות הכנסה אחת והוצאה אחת.');
+ else if(s.balance<0)addEl(root,'p','החודש בגירעון: ההוצאות גבוהות מההכנסות. הציון הוא 0.');
+ else if(s.balance===0)addEl(root,'p','ההכנסות וההוצאות שוות. לא נשאר כסף ליעד ולכן הציון הוא 0.');
+ const legend=addEl(root,'ul',undefined,'score-legend');
+ for(const band of scoreBands){
+  const item=addEl(legend,'li');item.style.setProperty('--band-color',band.color);
+  if(s.score!==null&&scoreBand(s.score)===band)item.setAttribute('aria-current','true');
+  const limits=addEl(item,'b',`${band.min}–${band.max}`,'score-limits');limits.dir='ltr';
+  const desc=addEl(item,'div');addEl(desc,'strong',band.label);
+  if(item.hasAttribute('aria-current'))addEl(desc,'span','הטווח שלך','current-band');
+  addEl(desc,'p',band.text);
+ }
+ addEl(root,'h3','איך החישוב עובד?','report-title');
+ addEl(root,'p',`סכום היעד הוא ${state.target}% מההכנסות נטו. מחלקים את היתרה בסכום היעד ומכפילים ב־100. הציון מעוגל למספר השלם הקרוב ומוגבל ל־0–100. אם היתרה עדיין לא מכסה את היעד, הציון המרבי הוא 99.`);
+ addEl(root,'p','לדוגמה: אם סכום היעד הוא 1,000 ₪ ונשארו 670 ₪ אחרי הוצאות, הציון הוא 67. פירוש הטווח נקבע לפי הציון המעוגל.');
+ addEl(root,'p','הציון מבוסס רק על מה שהוזן. יתרה חיובית אינה כסף שבאמת הופרש לחיסכון או להשקעה, והציון אינו מדד לבריאות פיננסית.','small');
  const data=state.months[month]||{};
  for(const [type,label] of [['in','פירוט הכנסות'],['out','פירוט הוצאות']]){const rows=categories().filter(r=>r.type===type&&data[r.id]);if(!rows.length)continue;const d=addEl(root,'details',undefined,'breakdown');addEl(d,'summary',label);for(const r of rows){const line=addEl(d,'div',undefined,'item-summary');addEl(line,'span',r.label);addEl(line,'span',asMoney(data[r.id]),'money');}}
  });}
